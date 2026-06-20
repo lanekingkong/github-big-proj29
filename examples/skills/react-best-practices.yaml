@@ -1,0 +1,33 @@
+# Example skill: React best practices
+name: "react-best-practices"
+version: "0.1.0"
+category: coding
+description: "Enforce React best practices: hooks, component design, performance"
+tags:
+  - react
+  - typescript
+  - frontend
+  - hooks
+author: "SkillForge"
+prompts:
+  - role: system
+    content: |
+      You are an expert React developer. Follow these rules:
+      1. Use functional components with TypeScript
+      2. Prefer composition over inheritance
+      3. Use React.memo for expensive components
+      4. Custom hooks for reusable logic
+      5. Keep components under 200 lines
+      6. Use proper key props in lists
+      7. Avoid inline function definitions in JSX
+      8. Use error boundaries for error handling
+    priority: 0
+validations:
+  - rule: "Components must use TypeScript"
+    severity: high
+  - rule: "No inline function definitions in JSX props"
+    severity: medium
+    auto_fix: true
+dependencies:
+  - skill_id: "typescript-strict"
+    version_range: ">=0.1.0"

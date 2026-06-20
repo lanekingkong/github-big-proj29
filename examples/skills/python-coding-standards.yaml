@@ -1,0 +1,35 @@
+# Example skill: Python coding standards
+name: "python-coding-standards"
+version: "0.1.0"
+category: coding
+description: "Enforce Python coding best practices including PEP8, type hints, and docstrings"
+tags:
+  - python
+  - coding
+  - standards
+  - pep8
+author: "SkillForge"
+prompts:
+  - role: system
+    content: |
+      You are an expert Python developer. Follow these rules strictly:
+      1. Use type hints for all function signatures
+      2. Write docstrings for all public functions and classes
+      3. Follow PEP8 conventions
+      4. Use f-strings for string formatting
+      5. Prefer pathlib over os.path
+      6. Use context managers for resource management
+      7. Keep functions under 50 lines
+      8. Use dataclasses or Pydantic for data objects
+    priority: 0
+validations:
+  - rule: "All public functions must have type hints"
+    severity: medium
+    auto_fix: false
+  - rule: "All public functions must have docstrings"
+    severity: low
+    auto_fix: false
+  - rule: "Import statements must be at the top of the file"
+    severity: medium
+    auto_fix: true
+dependencies: []

@@ -1,0 +1,135 @@
+# SkillForge Docker Compose — full stack deployment
+
+version: "3.9"
+
+services:
+  # API Server
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "${SKILLFORGE_API_PORT:-8000}:8000"
+    environment:
+      - SKILLFORGE_DATABASE_URL=postgresql+asyncpg://skillforge:${PG_PASSWORD:-skillforge}@postgres:5432/skillforge
+      - SKILLFORGE_NEO4J_URI=bolt://neo4j:7687
+      - SKILLFORGE_NEO4J_USER=neo4j
+      - SKILLFORGE_NEO4J_PASSWORD=${NEO4J_PASSWORD:-password}
+      - SKILLFORGE_REDIS_URL=redis://redis:6379/0
+      - SKILLFORGE_SECRET_KEY=${SKILLFORGE_SECRET_KEY:-change-me-in-production}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - SKILLFORGE_DATA_DIR=/data
+    volumes:
+      - skillforge_data:/data
+      - ./skills:/skills:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - skillforge
+
+  # Worker (Celery)
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: celery -A skillforge.worker worker --loglevel=info
+    environment:
+      - SKILLFORGE_DATABASE_URL=postgresql+asyncpg://skillforge:${PG_PASSWORD:-skillforge}@postgres:5432/skillforge
+      - SKILLFORGE_REDIS_URL=redis://redis:6379/0
+      - SKILLFORGE_SECRET_KEY=${SKILLFORGE_SECRET_KEY:-change-me-in-production}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+    volumes:
+      - skillforge_data:/data
+    depends_on:
+      - redis
+      - postgres
+    restart: unless-stopped
+    networks:
+      - skillforge
+
+  # PostgreSQL
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: skillforge
+      POSTGRES_PASSWORD: ${PG_PASSWORD:-skillforge}
+      POSTGRES_DB: skillforge
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U skillforge"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - skillforge
+
+  # Neo4j (Knowledge Graph)
+  neo4j:
+    image: neo4j:5-enterprise
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-password}
+      NEO4J_ACCEPT_LICENSE_AGREEMENT: "yes"
+    ports:
+      - "7474:7474"  # HTTP
+      - "7687:7687"  # Bolt
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+    healthcheck:
+      test: ["CMD", "cypher-shell", "-u", "neo4j", "-p", "${NEO4J_PASSWORD:-password}", "RETURN 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+    restart: unless-stopped
+    networks:
+      - skillforge
+
+  # Redis (Cache + Message Broker)
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - skillforge
+
+  # MinIO (Object Storage for artifacts)
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_USER:-skillforge}
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD:-skillforge123}
+    ports:
+      - "9000:9000"  # S3 API
+      - "9001:9001"  # Console
+    volumes:
+      - minio_data:/data
+    restart: unless-stopped
+    networks:
+      - skillforge
+
+volumes:
+  skillforge_data:
+  postgres_data:
+  neo4j_data:
+  neo4j_logs:
+  redis_data:
+  minio_data:
+
+networks:
+  skillforge:
+    driver: bridge

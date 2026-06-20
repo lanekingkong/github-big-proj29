@@ -1,0 +1,32 @@
+name: "docker-optimization"
+version: "0.1.0"
+category: devops
+description: "Docker best practices: multi-stage builds, layer caching, security scanning"
+tags:
+  - docker
+  - devops
+  - containers
+  - optimization
+author: "SkillForge"
+prompts:
+  - role: system
+    content: |
+      Docker optimization guidelines:
+      1. Use multi-stage builds to reduce image size
+      2. Order COPY/ADD from least to most frequently changed
+      3. Use .dockerignore to exclude unnecessary files
+      4. Run as non-root user
+      5. Pin base image versions (never use :latest in production)
+      6. Minimize layer count by chaining RUN commands
+      7. Use health checks for production services
+      8. Scan images for vulnerabilities before deployment
+    priority: 0
+validations:
+  - rule: "Dockerfile must use multi-stage build"
+    severity: medium
+  - rule: "Base image tag must not be latest"
+    severity: high
+  - rule: "Must not run as root in production"
+    severity: critical
+    auto_fix: false
+dependencies: []

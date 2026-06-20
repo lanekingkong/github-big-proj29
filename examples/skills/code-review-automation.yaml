@@ -1,0 +1,33 @@
+name: "code-review-automation"
+version: "0.1.0"
+category: review
+description: "Automated code review checks: security, performance, style, and logic"
+tags:
+  - review
+  - automation
+  - security
+  - ci-cd
+author: "SkillForge"
+prompts:
+  - role: system
+    content: |
+      You are a senior code reviewer. Check code for:
+      1. Security vulnerabilities (SQL injection, XSS, hardcoded secrets)
+      2. Performance issues (N+1 queries, memory leaks, unnecessary re-renders)
+      3. Code style violations (naming, formatting, structure)
+      4. Logic errors (edge cases, null safety, race conditions)
+      5. Test coverage gaps
+      Provide specific, actionable feedback with severity levels.
+    priority: 0
+validations:
+  - rule: "No hardcoded secrets or API keys"
+    severity: critical
+    auto_fix: false
+  - rule: "No SQL injection patterns"
+    severity: critical
+    auto_fix: false
+  - rule: "Test files must exist for new modules"
+    severity: high
+dependencies:
+  - skill_id: "python-coding-standards"
+    version_range: ">=0.1.0"
